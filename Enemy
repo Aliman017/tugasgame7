@@ -1,0 +1,146 @@
+using UnityEngine;
+
+public class PatrolEnemy : MonoBehaviour
+{
+    [Header("Movement")]
+    public float moveSpeed = 2f;
+    public float chaseSpeed = 4f;
+
+    [Header("Health")]
+    public int health = 3;
+
+    [Header("Detection")]
+    public Transform player;
+    public float chaseDistance = 5f;
+
+    [Header("Ground Check")]
+    public Transform groundCheck;
+    public float groundDistance = 1f;
+    public LayerMask groundLayer;
+
+    [Header("Wall Check")]
+    public Transform wallCheck;
+    public float wallDistance = 0.5f;
+
+    private Rigidbody2D rb;
+
+    private bool movingLeft = true;
+    private bool isChasing = false;
+
+    void Start()
+    {
+        rb = GetComponent<Rigidbody2D>();
+    }
+
+    void Update()
+    {
+        if (player == null) return;
+
+        float distance =
+            Vector2.Distance(transform.position, player.position);
+
+        isChasing = distance < chaseDistance;
+
+        if (isChasing)
+        {
+            ChasePlayer();
+        }
+        else
+        {
+            Patrol();
+        }
+    }
+
+    // =========================
+    // PATROL
+    // =========================
+    void Patrol()
+    {
+        // GERAK
+        if (movingLeft)
+        {
+            rb.velocity =
+                new Vector2(-moveSpeed, rb.velocity.y);
+        }
+        else
+        {
+            rb.velocity =
+                new Vector2(moveSpeed, rb.velocity.y);
+        }
+
+        // CEK TANAH
+        RaycastHit2D groundInfo =
+            Physics2D.Raycast(
+                groundCheck.position,
+                Vector2.down,
+                groundDistance,
+                groundLayer
+            );
+
+        // CEK TEMBOK
+        Vector2 wallDirection =
+            movingLeft ? Vector2.left : Vector2.right;
+
+        RaycastHit2D wallInfo =
+            Physics2D.Raycast(
+                wallCheck.position,
+                wallDirection,
+                wallDistance,
+                groundLayer
+            );
+
+        // BALIK ARAH
+        if (groundInfo == false || wallInfo == true)
+        {
+            Flip();
+        }
+    }
+
+    // =========================
+    // CHASE PLAYER
+    // =========================
+    void ChasePlayer()
+    {
+        if (player.position.x < transform.position.x)
+        {
+            rb.velocity =
+                new Vector2(-chaseSpeed, rb.velocity.y);
+
+            movingLeft = true;
+        }
+        else
+        {
+            rb.velocity =
+                new Vector2(chaseSpeed, rb.velocity.y);
+
+            movingLeft = false;
+        }
+    }
+
+    // =========================
+    // FLIP ENEMY
+    // =========================
+    void Flip()
+    {
+        movingLeft = !movingLeft;
+
+        Vector3 scale = transform.localScale;
+
+        scale.x *= -1;
+
+        transform.localScale = scale;
+    }
+
+    // =========================
+    // DAMAGE
+    // =========================
+    public void TakeDamage(int damage)
+    {
+        health -= damage;
+
+        if (health <= 0)
+        {
+            Destroy(gameObject);
+        }
+    }
+}
